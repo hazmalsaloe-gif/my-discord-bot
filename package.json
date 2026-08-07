@@ -1,0 +1,14 @@
+{
+  "name": "saudi-bot",
+  "version": "1.0.0",
+  "description": "Saudi Discord Bot",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "deploy": "node deploy-commands.js"
+  },
+  "dependencies": {
+    "discord.js": "^14.21.0",
+    "dotenv": "^16.6.1"
+  }
+}
