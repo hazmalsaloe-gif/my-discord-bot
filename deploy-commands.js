@@ -30,7 +30,7 @@ const rest = new REST({ version: "10" })
   .setToken(process.env.DISCORD_BOT_TOKEN);
 
 rest.put(
-  Routes.applicationCommands("1317629907039158383"),
+  Routes.applicationCommands("1405873681103847595"),
   { body: commands }
 )
 .then(() => console.log("Commands registered"))
