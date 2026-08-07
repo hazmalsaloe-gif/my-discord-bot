@@ -3,114 +3,58 @@ require("dotenv").config();
 const {
   Client,
   GatewayIntentBits,
-  Partials,
-  PermissionsBitField,
-  ChannelType,
-  ActionRowBuilder,
-  ButtonBuilder,
-  ButtonStyle,
-  EmbedBuilder,
-  Events
+  Events,
+  PermissionsBitField
 } = require("discord.js");
 
 const client = new Client({
   intents: [
-    GatewayIntentBits.Guilds,
-    GatewayIntentBits.GuildMembers,
-    GatewayIntentBits.GuildMessages,
-    GatewayIntentBits.MessageContent
-  ],
-  partials: [Partials.Channel]
+    GatewayIntentBits.Guilds
+  ]
 });
 
 client.once(Events.ClientReady, () => {
   console.log(`${client.user.tag} is online!`);
 });
 
-client.on(Events.GuildMemberAdd, async member => {
-  const channel = member.guild.systemChannel;
-  if (!channel) return;
-
-  const embed = new EmbedBuilder()
-    .setColor("#2b2d31")
-    .setTitle("👋 Welcome")
-    .setDescription(
-      `Welcome ${member} to **${member.guild.name}**!\n\nWe hope you enjoy your stay.`
-    );
-
-  channel.send({ embeds: [embed] });
-});
-
 client.on(Events.InteractionCreate, async interaction => {
+  if (!interaction.isChatInputCommand()) return;
 
-  if (!interaction.isButton()) return;
-
-  if (interaction.customId === "ticket") {
-
-    const existing = interaction.guild.channels.cache.find(
-      c =>
-        c.name === `ticket-${interaction.user.id}`
-    );
-
-    if (existing) {
-      return interaction.reply({
-        content: "❌ لديك تذكرة مفتوحة بالفعل.",
-        ephemeral: true
-      });
-    }
-
-    const channel = await interaction.guild.channels.create({
-      name: `ticket-${interaction.user.id}`,
-      type: ChannelType.GuildText,
-      permissionOverwrites: [
-        {
-          id: interaction.guild.id,
-          deny: [PermissionsBitField.Flags.ViewChannel]
-        },
-        {
-          id: interaction.user.id,
-          allow: [
-            PermissionsBitField.Flags.ViewChannel,
-            PermissionsBitField.Flags.SendMessages
-          ]
-        }
-      ]
-    });
-
-    const close = new ActionRowBuilder().addComponents(
-      new ButtonBuilder()
-        .setCustomId("close")
-        .setLabel("🔒 Close Ticket")
-        .setStyle(ButtonStyle.Danger)
-    );
-
-    await channel.send({
-      content: `${interaction.user}`,
-      embeds: [
-        new EmbedBuilder()
-          .setColor("Blue")
-          .setTitle("🎫 Ticket")
-          .setDescription("Support will be with you shortly.")
-      ],
-      components: [close]
-    });
-
-    interaction.reply({
-      content: `✅ تم إنشاء التكت: ${channel}`,
+  if (!interaction.member.permissions.has(PermissionsBitField.Flags.Administrator)) {
+    return interaction.reply({
+      content: "❌ ليس لديك صلاحية.",
       ephemeral: true
     });
-
   }
 
-  if (interaction.customId === "close") {
-    await interaction.reply({
-      content: "🔒 سيتم حذف التذكرة خلال 5 ثوانٍ..."
+  if (interaction.commandName === "lock") {
+    await interaction.channel.permissionOverwrites.edit(
+      interaction.guild.id,
+      { SendMessages: false }
+    );
+
+    return interaction.reply("🔒 تم قفل الروم.");
+  }
+
+  if (interaction.commandName === "unlock") {
+    await interaction.channel.permissionOverwrites.edit(
+      interaction.guild.id,
+      { SendMessages: true }
+    );
+
+    return interaction.reply("🔓 تم فتح الروم.");
+  }
+
+  if (interaction.commandName === "clear") {
+    const amount = interaction.options.getInteger("amount");
+
+    await interaction.channel.bulkDelete(amount);
+
+    return interaction.reply({
+      content: `🧹 تم حذف ${amount} رسالة.`,
+      ephemeral: true
     });
-
-    setTimeout(() => {
-      interaction.channel.delete().catch(() => {});
-    }, 5000);
   }
-
 });
+
 client.login(process.env.DISCORD_BOT_TOKEN);
